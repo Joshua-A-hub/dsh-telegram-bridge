@@ -104,10 +104,34 @@ porque la transcripción de DSH no tiene español y su bundle no está montado.
 
 El resumen de `sessionQuery` no trae título (`listFields` solo expone `cwd`,
 `origin` y `parentSession`), y la proyección `sessionListMetadata` solo guarda
-`blank` y `lastPromptAt`. Así que el título se lee del evento `session/title` de la
-sesión viva (`session.snapshotEvents()`), con respaldo en `projections.values.title`
-por si una versión futura lo expone. `/chats` guarda en el estado qué fuente usó
-(`titleSource`) para poder diagnosticarlo.
+`blank` y `lastPromptAt`. El puente resuelve el título en tres pasos:
+
+1. **Sesión viva:** se lee el último evento `session/title` de
+   `session.snapshotEvents()` (fuente `event`).
+2. **Sesión cerrada:** se lee su log `sessions/<workspace>/<id>/*.jsonl.zstd`
+   (fuente `log`). El log se descomprime **frame por frame**: DSH agrega un frame
+   zstd por evento y tanto `zstdDecompressSync` como el stream de Node se detienen
+   en el primero. Se parte el buffer por el magic `28 B5 2F FD` y se decodifica
+   cada tramo en asíncrono (una sesión de 8 MB tarda ~0,5 s y no bloquea la app).
+   El resultado se cachea en memoria.
+3. **Sin título:** se muestra un fragmento del id (fuente `none`).
+
+Los títulos que llegan en vivo (`session/title` en `session/event`) actualizan la
+caché, así que no hace falta volver a leer el log. `/chats` guarda qué fuente usó
+(`titleSource`) para diagnosticarlo.
+
+## Detener un turno
+
+`/stop` y el botón **⏹ Detener** usan la misma llamada que el escritorio:
+
+```js
+agent.cancel({ kind: 'user' }, { keepInbox: true });
+```
+
+`keepInbox` conserva los mensajes encolados, así que al detener el turno el
+mensaje que habías mandado mientras trabajaba se procesa igual. `agent.status`
+(`'running' | 'idle'`) decide si se ofrece el botón y si `/stop` tiene algo que
+detener.
 
 ## Menú de comandos
 

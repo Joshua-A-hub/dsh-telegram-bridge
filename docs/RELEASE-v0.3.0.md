@@ -14,8 +14,15 @@ los comandos, `/chats` habla en nombres y podés mandarle fotos al agente.
   así una foto enorme recibe un mensaje claro en vez de colgar el bot.
 - **Menú de comandos.** Al escribir `/` Telegram lista los comandos con su
   descripción; se publica con `setMyCommands` al arrancar.
-- **`/chats` con nombres.** El título se lee del evento `session/title` de la sesión
-  viva, con respaldo en el resumen y telemetría (`titleSource`) para diagnosticar.
+- **`/chats` con nombres de verdad.** El título se lee del evento `session/title`
+  de la sesión viva y, para las conversaciones **cerradas**, de su log comprimido
+  (se descomprime frame por frame, porque Node se detiene en el primero). El
+  resultado se cachea y el streaming refresca la caché en vivo. Antes solo
+  aparecían los nombres de las sesiones que estaban cargadas.
+- **`/stop` y botón de detener.** Mientras el agente trabaja, un mensaje se encola
+  y aparece **⏹ Detener el turno**; `/stop` hace lo mismo. Usa
+  `agent.cancel({kind:'user'}, {keepInbox:true})`, igual que el escritorio, así que
+  lo encolado se procesa después en vez de perderse.
 - **`docs/FUTURE.md`**: las ideas aceptadas que todavía no están (notas de voz en
   español, `/clean`, documentos, varias conversaciones en paralelo).
 
@@ -41,9 +48,10 @@ Ver [INSTALL.md](INSTALL.md). Resumen: bot en `@BotFather`, token en `.token`,
 
 ## Verificado
 
-- 54 pasos de pruebas offline (puente, conversaciones, aprobaciones, avisos,
-  imágenes y menú) + 4 validaciones del bundle.
+- 65 pasos de pruebas offline (puente, conversaciones, aprobaciones, avisos,
+  imágenes y menú, títulos y detener) + 4 validaciones del bundle.
 - Prueba real de punta a punta contra Telegram: mensajes, respuestas, botones de
   aprobación y fotos.
-- Un bug encontrado por las pruebas propias: `onUserAttachment` no se guardaba en
-  el puente y las fotos se rechazaban en silencio.
+- Bugs encontrados por las pruebas propias: `onUserAttachment` no se guardaba en el
+  puente (las fotos se rechazaban en silencio) y los logs de sesión no se podían
+  descomprimir completos (Node para en el primer frame de zstd).

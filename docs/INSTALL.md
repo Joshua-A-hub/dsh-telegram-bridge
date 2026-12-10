@@ -115,7 +115,9 @@ Elegí una:
 Ahora escribí un mensaje normal (sin barra). Va a entrar en esa conversación y la
 respuesta vuelve al chat.
 
-Para apagarlo: `/off`. Para ver el estado: `/status`.
+Para apagarlo: `/off`. Para ver el estado: `/status`. Para detener un turno que está
+corriendo: `/stop` (o el botón **⏹ Detener el turno** que aparece cuando escribís
+mientras el agente trabaja).
 
 ## Aprobaciones
 

@@ -117,9 +117,10 @@ try {
     await waitFor(() => fake.sent.some((entry) => entry.method === 'setMyCommands'), 3000, 'no llamó a setMyCommands');
     const published = fake.sent.find((entry) => entry.method === 'setMyCommands');
     assert.equal(published.commands.length, BOT_COMMANDS.length);
-    assert.deepEqual(published.commands.map((command) => command.command).sort(), [
-      'chats', 'help', 'off', 'on', 'pair', 'status', 'use', 'whoami',
-    ]);
+    assert.deepEqual(
+      published.commands.map((command) => command.command).sort(),
+      [...BOT_COMMANDS].map((command) => command.command).sort(),
+    );
     assert.ok(published.commands.every((command) => command.description.length >= 3));
   });
 

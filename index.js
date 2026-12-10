@@ -21,6 +21,8 @@ import {
   deliverUserMessage,
   describeSession,
   listSessions,
+  rememberTitle,
+  resolveAgent,
   subscribeSessionEvents,
 } from './src/dsh.js';
 import { createTelegramSendTool } from './src/tool.js';
@@ -34,7 +36,7 @@ const CREDENTIAL_SCOPE = 'telegram-bridge';
 const CREDENTIAL_ID = 'bot-token';
 const PACKAGE_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** Bumped by hand; persisted so a live check can prove which code is running. */
-const BUILD = 'm5-1';
+const BUILD = 'm6-1';
 
 function makeLogger(ctx) {
   return (level, message) => {
@@ -201,13 +203,35 @@ export function apply(ctx, config = {}) {
         const sessionId = bridge.sessionFor(chatId);
         if (!sessionId) return 'Primero enlazá una conversación: /chats y después /use <número>.';
         try {
+          const agent = await resolveAgent(ctx, sessionId);
+          const busy = agent?.status === 'running';
           await deliverUserMessage(ctx, sessionId, text);
           void bridge.typing(chatId);
+          if (busy) {
+            return {
+              text: 'En cola: el agente está trabajando. Se procesa cuando termine, o podés detener el turno ahora.',
+              buttons: [{ text: '⏹ Detener el turno', action: 'stop' }],
+            };
+          }
           return undefined; // the reply arrives through session/event
         } catch (error) {
           const message = error?.message ?? String(error);
           log('warn', `no pude entregar a ${sessionId}: ${message}`);
           return `No pude entregar el mensaje: ${message}`;
+        }
+      },
+      onAction: async ({ action, chatId }) => {
+        if (action !== 'stop') return 'Acción desconocida.';
+        const sessionId = bridge.sessionFor(chatId);
+        if (!sessionId) return 'No hay una conversación enlazada en este chat.';
+        try {
+          const agent = await resolveAgent(ctx, sessionId);
+          if (agent?.status !== 'running') return 'No hay nada corriendo en esa conversación.';
+          // Same call the desktop UI makes: cancel the turn, keep queued input.
+          agent.cancel({ kind: 'user' }, { keepInbox: true });
+          return '⏹ Turno detenido. Lo que estaba en cola se procesa ahora.';
+        } catch (error) {
+          return `No pude detener el turno: ${error?.message ?? error}`;
         }
       },
       onUserAttachment: async ({ sessionId, bytes, mediaType, caption }) => {
@@ -234,9 +258,12 @@ export function apply(ctx, config = {}) {
 
     unsubscribe = subscribeSessionEvents(ctx, (session, event) => {
       try {
+        const sessionId = session?.id ?? event?.sessionId;
+        if (sessionId && event?.type === 'session/title') {
+          rememberTitle(sessionId, event?.data?.title);
+        }
         if (!bridge?.enabled) return;
         const type = event?.type;
-        const sessionId = session?.id ?? event?.sessionId;
         if (!sessionId) return;
         if (type === 'turn/start') {
           const chatId = bridge.chatForSession(sessionId);

@@ -9,9 +9,108 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import { chunkText } from './text.js';
 
 export { chunkText };
+
+const zstdDecompress = promisify(zlib.zstdDecompress);
+const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
+/** Titles already read, so a long log is decompressed at most once per process. */
+const titleCache = new Map();
+/** sessionId → absolute path of its `*.jsonl.zstd` log. */
+let sessionIndex;
+
+function dshHome() {
+  return process.env.DSH_HOME || path.join(os.homedir(), '.dsh');
+}
+
+function buildSessionIndex() {
+  const root = path.join(dshHome(), 'sessions');
+  const index = new Map();
+  try {
+    for (const workspace of fs.readdirSync(root, { withFileTypes: true })) {
+      if (!workspace.isDirectory()) continue;
+      const workspaceDir = path.join(root, workspace.name);
+      for (const session of fs.readdirSync(workspaceDir, { withFileTypes: true })) {
+        if (!session.isDirectory()) continue;
+        const dir = path.join(workspaceDir, session.name);
+        for (const file of fs.readdirSync(dir)) {
+          if (file.endsWith('.jsonl.zstd')) index.set(session.name, path.join(dir, file));
+        }
+      }
+    }
+  } catch {
+    /* no sessions directory: nothing to index */
+  }
+  return index;
+}
+
+/**
+ * Read the latest `session/title` from one compressed session log.
+ *
+ * DSH appends one zstd frame per event and both `zstdDecompressSync` and the
+ * stream stop after the first frame, so the buffer is split on the frame magic
+ * and decoded frame by frame. Each slice is decoded separately (async) to keep
+ * the app responsive; a frame that fails is skipped.
+ */
+export async function readTitleFromLog(file) {
+  const buffer = await fs.promises.readFile(file);
+  const offsets = [];
+  let at = buffer.indexOf(ZSTD_MAGIC, 0);
+  while (at !== -1) {
+    offsets.push(at);
+    at = buffer.indexOf(ZSTD_MAGIC, at + 1);
+  }
+  if (offsets.length === 0) return undefined;
+
+  let title;
+  for (let index = 0; index < offsets.length; index += 1) {
+    const slice = buffer.subarray(offsets[index], index + 1 < offsets.length ? offsets[index + 1] : buffer.length);
+    let text;
+    try {
+      text = (await zstdDecompress(slice)).toString('utf8');
+    } catch {
+      continue; // the magic appeared inside compressed data
+    }
+    if (!text.includes('session/title')) continue;
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.includes('session/title')) continue;
+      try {
+        const value = JSON.parse(line)?.data?.title;
+        if (typeof value === 'string' && value.trim()) title = value.trim();
+      } catch {
+        /* a partial line at a frame boundary */
+      }
+    }
+  }
+  return title;
+}
+
+/** Remember a title seen live, so the log never needs to be read for it. */
+export function rememberTitle(sessionId, title) {
+  if (!sessionId) return;
+  if (typeof title === 'string' && title.trim()) titleCache.set(sessionId, title.trim());
+}
+
+/** Title of a persisted Session, read from its log once and cached. */
+export async function titleFromLog(sessionId) {
+  if (titleCache.has(sessionId)) return titleCache.get(sessionId);
+  if (sessionIndex === undefined) sessionIndex = buildSessionIndex();
+  const file = sessionIndex.get(sessionId);
+  if (!file) return undefined;
+  try {
+    const title = await readTitleFromLog(file);
+    if (title) titleCache.set(sessionId, title);
+    return title;
+  } catch {
+    return undefined;
+  }
+}
 
 function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -87,7 +186,8 @@ export async function listSessions(ctx, { limit = 15 } = {}) {
       pick(header, 'title');
     const live = sessions?.get?.(sessionId);
     const fromEvent = typeof fromRecord === 'string' ? undefined : eventTitleOf(live);
-    const title = typeof fromRecord === 'string' ? fromRecord : fromEvent;
+    const fromLog = typeof fromRecord === 'string' || fromEvent ? undefined : await titleFromLog(sessionId);
+    const title = typeof fromRecord === 'string' ? fromRecord : (fromEvent ?? fromLog);
 
     items.push({
       sessionId,
@@ -95,7 +195,7 @@ export async function listSessions(ctx, { limit = 15 } = {}) {
       createdAt: pick(header, 'createdAt') ?? pick(record, 'createdAt'),
       updatedAt: pick(record, 'updatedAt') ?? pick(header, 'updatedAt'),
       title: typeof title === 'string' && title.trim() ? title.trim() : undefined,
-      titleSource: typeof fromRecord === 'string' ? 'record' : fromEvent ? 'event' : 'none',
+      titleSource: typeof fromRecord === 'string' ? 'record' : fromEvent ? 'event' : fromLog ? 'log' : 'none',
       live: live !== undefined,
       running: record?.running === true,
     });

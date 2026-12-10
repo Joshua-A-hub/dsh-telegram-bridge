@@ -13,10 +13,13 @@ Esta es la **etapa M5 (v0.3.0)**.
 - Ignora a cualquier otro usuario, aunque conozca el nombre del bot.
 - Mantiene un interruptor de encendido/apagado: **arranca apagado** y se enciende
   con `/on`.
-- Lista tus conversaciones con su **nombre** (`/chats`) y enlaza una al chat (`/use <n>`).
+- Lista tus conversaciones con su **nombre** (`/chats`) —también las cerradas, que
+  se leen de su log— y enlaza una al chat (`/use <n>`).
 - Inyecta tus mensajes en esa conversación y te devuelve lo que el agente responde.
 - Acepta **fotos** (con o sin pie) y las entrega como imagen durable; las imágenes
   mandadas como archivo conservan la calidad original.
+- **Detiene el turno** con `/stop` o con el botón que aparece al escribir mientras
+  el agente trabaja; lo que estaba en cola se procesa después.
 - Reenvía los pedidos de aprobación con botones Permitir/Rechazar; si no contestás
   en tres minutos delega el pedido al escritorio en vez de decidir por vos.
 - Le da al agente la herramienta `telegram_send` para que te escriba por su cuenta.

@@ -17,13 +17,23 @@ Fotos desde el teléfono, menú de comandos y nombres reales en `/chats`.
 - **Menú de comandos** publicado con `setMyCommands`: al escribir `/` Telegram
   lista los comandos con su descripción.
 - **`/chats` con nombres.** El título se lee del evento `session/title` de la
-  sesión viva, con respaldo en el resumen; antes se mostraba un fragmento del id.
-- Suite `test/m5.mjs` (12 pasos) y `docs/FUTURE.md` con las ideas aceptadas.
+  sesión viva; para las sesiones cerradas se lee su log comprimido
+  (`session/title` en el `*.jsonl.zstd`), se cachea en memoria y el streaming
+  refresca la caché en vivo. Antes solo se mostraban nombres de sesiones vivas.
+- **`/stop` y detener desde el botón.** Mientras el agente trabaja, un mensaje se
+  encola y llega con un botón **⏹ Detener el turno**; el comando `/stop` hace lo
+  mismo. Usa `agent.cancel({kind:'user'}, {keepInbox:true})`, igual que el GUI, así
+  que lo que estaba en cola se procesa después.
+- Suite `test/m5.mjs` (12 pasos), `test/m6.mjs` (11 pasos) y `docs/FUTURE.md` con
+  las ideas aceptadas.
 
 ### Corregido
 
 - `onUserAttachment` no se guardaba en el puente: las fotos se rechazaban con
   "este perfil no puede recibir adjuntos". Lo detectó la suite M5.
+- Node no decompone los frames encadenados de un log de sesión (ni sync ni
+  stream): el puente parte el buffer por el magic de zstd y decodifica frame por
+  frame, en asíncrono para no bloquear la app.
 
 ## [0.2.0] — 2026-12-10
 

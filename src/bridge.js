@@ -20,6 +20,7 @@ export const BOT_COMMANDS = [
   { command: 'use', description: 'Enlazar una conversación por número' },
   { command: 'on', description: 'Encender el puente' },
   { command: 'off', description: 'Apagar el puente' },
+  { command: 'stop', description: 'Detener el turno en curso' },
   { command: 'status', description: 'Estado, sesión y build' },
   { command: 'whoami', description: 'Tu id y el de este chat' },
   { command: 'help', description: 'Ayuda y lista de comandos' },
@@ -82,6 +83,7 @@ export class Bridge {
       persist = () => {},
       onUserMessage,
       onUserAttachment,
+      onAction,
       sessions,
       dryRun = false,
       pollTimeoutSec = 30,
@@ -97,6 +99,7 @@ export class Bridge {
     this.persist = persist;
     this.onUserMessage = onUserMessage;
     this.onUserAttachment = onUserAttachment;
+    this.onAction = onAction;
     this.sessions = sessions ?? null;
     this.dryRun = dryRun;
     this.pollTimeoutSec = pollTimeoutSec;
@@ -344,6 +347,8 @@ export class Bridge {
         return this.#handleChats(chatId);
       case '/use':
         return this.#handleUse(text, chatId);
+      case '/stop':
+        return this.#handleStop(chatId);
       default:
         break;
     }
@@ -362,6 +367,41 @@ export class Bridge {
       return;
     }
     if (typeof answer === 'string' && answer.length > 0) await this.#reply(chatId, answer);
+    else if (answer && typeof answer === 'object' && typeof answer.text === 'string') {
+      await this.#replyWithButtons(chatId, answer.text, answer.buttons);
+    }
+  }
+
+  /** Stop the running turn through the Host hook, then report what happened. */
+  async #handleStop(chatId) {
+    if (typeof this.onAction !== 'function') {
+      await this.#reply(chatId, 'Este perfil de DSH no permite detener turnos.');
+      return;
+    }
+    let reply;
+    try {
+      reply = await this.onAction({ action: 'stop', chatId });
+    } catch (error) {
+      reply = `No pude detener el turno: ${error?.message ?? error}`;
+    }
+    if (typeof reply === 'string' && reply.length > 0) await this.#reply(chatId, reply);
+  }
+
+  /** Send one message with inline action buttons (`act:<action>` callbacks). */
+  async #replyWithButtons(chatId, text, buttons = []) {
+    const rows = (Array.isArray(buttons) ? buttons : [])
+      .filter((button) => button && button.action)
+      .map((button) => [{ text: button.text ?? button.action, callback_data: `act:${button.action}` }]);
+    if (rows.length === 0) return this.#reply(chatId, text);
+    this.log({ level: 'debug', message: `→ ${chatId}: ${text.split('\n')[0].slice(0, 120)} [botones]` });
+    if (this.dryRun) return { dryRun: true };
+    try {
+      return await this.api.sendMessage({ chatId, text, replyMarkup: { inline_keyboard: rows } });
+    } catch (error) {
+      if (error instanceof AbortedError) return null;
+      this.log({ level: 'warn', message: `no pude responder con botones a ${chatId}: ${error.message}` });
+      return null;
+    }
   }
 
   /**
@@ -466,6 +506,7 @@ export class Bridge {
       '/use <n> — enlazar este chat a una conversación',
       '/on — encender el puente',
       '/off — apagarlo',
+      '/stop — detener el turno que está corriendo',
       '/status — estado actual',
       '/whoami — tu id y tu chat',
       '/pair <código> — autorizarte (solo la primera vez)',
@@ -653,7 +694,21 @@ export class Bridge {
       } catch {}
     };
 
-    if (!match) return answer('Botón desconocido.');
+    if (!match) {
+      const actionMatch = /^act:([a-z]+)$/.exec(data);
+      if (!actionMatch) return answer('Botón desconocido.');
+      if (!this.isAuthorized(query.from?.id)) return answer('No autorizado.');
+      const actionChatId = query.message?.chat?.id;
+      let reply;
+      try {
+        reply = await this.onAction?.({ action: actionMatch[1], chatId: actionChatId });
+      } catch (error) {
+        reply = `No pude completar la acción: ${error?.message ?? error}`;
+      }
+      await answer(typeof reply === 'string' ? reply.slice(0, 180) : 'Hecho');
+      if (typeof reply === 'string' && reply.length > 0 && actionChatId) await this.#reply(actionChatId, reply);
+      return;
+    }
     const [, id, action] = match;
     if (!this.isAuthorized(query.from?.id)) return answer('No autorizado.');
 
