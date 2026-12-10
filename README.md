@@ -4,9 +4,9 @@
 > from your phone, read the answer in the same chat, and approve sensitive
 > actions with a button — while the work runs on your own machine.
 
-**Estado:** `v0.1.0` — listar conversaciones, enviar mensajes, recibir respuestas
-y aprobar acciones desde el teléfono. Falta que el agente pueda escribirte por
-su cuenta (ver [ROADMAP](ROADMAP.md)).
+**Estado:** `v0.2.0` — listar conversaciones, enviar mensajes, recibir respuestas,
+aprobar acciones desde el teléfono y dejar que el agente te escriba cuando él lo
+decida. Falta adjuntos y streaming fino (ver [ROADMAP](ROADMAP.md)).
 
 🇬🇧 English summary at the bottom.
 
@@ -97,6 +97,18 @@ Los pasos detallados, con capturas del flujo y solución de problemas, están en
 | `/status` | Estado, conversación enlazada, build y último permiso visto |
 | `/whoami` | Tu id de usuario, el id del chat y el modo |
 
+## Que el agente te avise solo
+
+Decile algo como:
+
+> Me voy de casa. Si algo falla mientras corrés las pruebas, avisame por Telegram.
+
+El agente tiene una herramienta, `telegram_send`, que manda un mensaje al chat
+enlazado **cuando él lo decide**. No elige destino: siempre es el chat de la
+conversación desde la que actúa, así que no puede escribir en otro lado. Si el
+puente está apagado o la conversación no está enlazada, la herramienta devuelve
+el motivo en vez de fallar en silencio.
+
 ## Seguridad
 
 - **Privado por defecto:** sin emparejamiento el bot solo acepta `/pair`.
@@ -132,7 +144,8 @@ Sin dependencias: solo Node 18+ y la API de Telegram por `fetch`.
 node test/smoke.mjs   # pairing, allowlist, interruptor, persistencia (12 pasos)
 node test/m2.mjs      # listar, enlazar, inyectar, streaming (13 pasos)
 node test/m3.mjs      # aprobaciones: permitir, rechazar, expirar, delegar (11 pasos)
-node scripts/verify.mjs           # los tres de arriba de una
+node test/m4.mjs      # herramienta telegram_send (6 pasos)
+node scripts/verify.mjs           # las cuatro suites de arriba de una
 ```
 
 `test/check-bundle.mjs` valida el manifiesto, el patch, los locales y el icono;
@@ -154,8 +167,8 @@ Guía de contribución en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Hoja de ruta
 
-Ver [ROADMAP.md](ROADMAP.md). Lo próximo: una herramienta para que el agente te
-escriba por su cuenta ("avisame si…"), adjuntos y streaming fino.
+Ver [ROADMAP.md](ROADMAP.md). Lo próximo: adjuntos (fotos y archivos) y streaming
+palabra por palabra.
 
 ## Licencia
 

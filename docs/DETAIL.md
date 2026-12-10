@@ -6,7 +6,7 @@ computadora.
 
 ## Qué hace hoy
 
-Esta es la **etapa M3**.
+Esta es la **etapa M4**.
 
 - Escucha mensajes del bot de Telegram.
 - Empareja a un único dueño con un código de seis dígitos que aparece en el log.
@@ -17,13 +17,15 @@ Esta es la **etapa M3**.
 - Inyecta tus mensajes en esa conversación y te devuelve lo que el agente responde.
 - Reenvía los pedidos de aprobación con botones Permitir/Rechazar; si no contestás
   en tres minutos delega el pedido al escritorio en vez de decidir por vos.
+- Le da al agente la herramienta `telegram_send` para que te escriba por su cuenta
+  cuando se lo pediste ("avisame si falla algo").
 - Guarda su estado en `telegram-bridge.json` dentro de `DSH_HOME`.
 
 ## Qué no hace todavía
 
-- El agente no puede escribirte por su cuenta: falta la herramienta de envío (etapa 4).
 - No reenvía imágenes ni archivos.
 - El streaming es por mensaje del agente, no palabra por palabra.
+- La herramienta de avisos usa siempre el chat de la conversación que la llama.
 
 ## Uso
 

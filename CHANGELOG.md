@@ -2,6 +2,22 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.2.0] — 2026-12-10
+
+El agente puede escribirte por su cuenta.
+
+### Agregado
+
+- Herramienta `telegram_send`: el agente manda un mensaje al chat enlazado cuando
+  él lo decide ("avisame si algo falla"). No elige destino: usa el chat de la
+  sesión que la llama, y se niega con un motivo claro si el puente está apagado o
+  la conversación no está enlazada.
+- Suite `test/m4.mjs` (6 pasos) y el adaptador de esquemas `specToJsonSchema`.
+
+### Cambiado
+
+- `scripts/verify.mjs` corre las cuatro suites (42 pasos en total).
+
 ## [0.1.0] — 2026-12-10
 
 Primera versión usable: Telegram como ventana a las conversaciones de DSH.

@@ -12,7 +12,7 @@
 
 ## v0.2.0 — que el agente te escriba
 
-- [ ] Herramienta `telegram_send` para que el agente notifique cuando él decida
+- [x] Herramienta `telegram_send` para que el agente notifique cuando él decida
       ("me voy de casa, avisame si algo falla")
 - [ ] `/diag` con el estado del enganche (listener registrado, último evento, cola)
 - [ ] Mensaje de cierre de turno opcional (`/verbose on`) con herramientas usadas

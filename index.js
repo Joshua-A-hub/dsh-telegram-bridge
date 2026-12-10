@@ -22,6 +22,7 @@ import {
   listSessions,
   subscribeSessionEvents,
 } from './src/dsh.js';
+import { createTelegramSendTool } from './src/tool.js';
 
 export const name = 'telegram-bridge';
 // `credentials` is optional: config or env alone is enough to run.
@@ -32,7 +33,7 @@ const CREDENTIAL_SCOPE = 'telegram-bridge';
 const CREDENTIAL_ID = 'bot-token';
 const PACKAGE_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** Bumped by hand; persisted so a live check can prove which code is running. */
-const BUILD = 'm3-3';
+const BUILD = 'm4-1';
 
 function makeLogger(ctx) {
   return (level, message) => {
@@ -168,6 +169,7 @@ export function apply(ctx, config = {}) {
   let disposed = false;
   let unsubscribe = () => {};
   let unsubscribeApprovals = () => {};
+  let unsubscribeTools = () => {};
 
   const boot = (async () => {
     const { token, source } = await resolveToken(ctx, config, log);
@@ -284,6 +286,20 @@ export function apply(ctx, config = {}) {
       }
     }
 
+    // `telegram_send`: the agent writes to the owner on its own initiative.
+    const tools = getService(ctx, 'tools');
+    if (typeof tools?.register === 'function') {
+      try {
+        const dispose = tools.register(createTelegramSendTool({ bridge, log }));
+        if (typeof dispose === 'function') unsubscribeTools = dispose;
+        log('info', 'herramienta telegram_send registrada');
+      } catch (error) {
+        log('warn', `no pude registrar telegram_send: ${error?.message ?? error}`);
+      }
+    } else {
+      log('info', 'sin servicio tools: telegram_send no disponible');
+    }
+
     // Test/Host seam: lets the caller hold the live bridge without a service.
     if (typeof config.onBridge === 'function') config.onBridge(bridge);
     return bridge;
@@ -294,6 +310,7 @@ export function apply(ctx, config = {}) {
     disposed = true;
     unsubscribe();
     unsubscribeApprovals();
+    unsubscribeTools();
     bridge?.cancelApprovals('cancelled');
     void bridge?.stop();
   });

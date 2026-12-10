@@ -17,6 +17,7 @@ const suites = [
   ['puente', 'test/smoke.mjs'],
   ['conversaciones (M2)', 'test/m2.mjs'],
   ['aprobaciones (M3)', 'test/m3.mjs'],
+  ['avisos del agente (M4)', 'test/m4.mjs'],
 ];
 
 /**
