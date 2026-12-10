@@ -1,0 +1,12 @@
+node_modules/
+*.log
+.env
+.env.local
+.token
+telegram-bridge.json
+telegram-bridge.json.tmp
+.tmp-*
+*.tmp
+coverage/
+.DS_Store
+Thumbs.db

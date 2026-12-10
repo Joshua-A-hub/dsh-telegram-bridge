@@ -1,0 +1,127 @@
+# Arquitectura
+
+## Mapa de módulos
+
+| Archivo | Rol |
+|---|---|
+| `index.js` | Entrada del plugin: resuelve el token, crea el puente, registra los listeners de DSH y limpia al desactivarse |
+| `src/bridge.js` | Máquina de estados sin dependencias de DSH: emparejamiento, allowlist, interruptor, polling, botones de aprobación, streaming |
+| `src/telegram.js` | Cliente de la Bot API sobre `fetch`: long polling, envío, edición, callbacks |
+| `src/dsh.js` | Adaptador DSH: listar, resolver agente, inyectar, leer eventos |
+| `src/text.js` | Troceado de mensajes largos |
+| `test/` | Servidor falso de Telegram + Context de DSH simulado |
+
+`src/bridge.js` no importa nada de DSH a propósito: se testea con Node puro.
+Todo el acoplamiento vive en `src/dsh.js` e `index.js`.
+
+## Cómo se inyecta un mensaje
+
+```js
+const message = createUserMessage({ content: [{ type: 'text', text }] }); // {id, role:'user', content, source:{kind:'user'}}
+agent.followup(message);              // encola en el inbox y despierta el agente
+await ctx.sessions.flush(agent.session); // espera el guardado durable
+```
+
+`createUserMessage` vive en `@deepseek-ai/dsh-llm` y solo agrega identidad y
+congela. El bundle lo replica con `randomUUID` + `deepFreeze` para no depender de
+un paquete que no se resuelve desde el perfil.
+
+`followup` (a diferencia de `steer` e `inject`) usa el destino `next-turn` y
+despierta al agente: es exactamente lo que hace el GUI cuando escribís.
+
+## Cómo se resuelve el agente
+
+```js
+const resolved = await ctx.get('sessionController').resolveAgent(sessionId);
+if ('error' in resolved) throw resolved.error;
+return resolved.agent;   // ¡no es el agente directo!
+```
+
+Devolver `{ agent }` o `{ error }` es el contrato del controlador; tratarlo como
+un agente produce `agent.followup is not a function`.
+
+## Cómo se leen las respuestas
+
+```js
+ctx.on('session/event', (session, event) => {
+  if (event.type !== 'assistant/message') return;
+  const text = event.data.message.content
+    .filter((block) => block.type === 'text')
+    .map((block) => block.text)
+    .join('\n');
+});
+```
+
+El evento trae `{ turn, step, message, usage, stream }`. Se reenvían solo los
+bloques de texto: las llamadas a herramientas y el razonamiento no se mandan.
+
+## Aprobaciones: por qué `prepend`
+
+El servicio de aprobaciones despacha un **waterfall** y corta en el primer
+listener que devuelve un resultado. El GUI de DSH registra el suyo al montarse, y
+los bundles del perfil se montan después: sin `prepend`, el GUI se queda con todos
+los pedidos y a Telegram no llega ninguno.
+
+```js
+ctx.on('approval/request', handler, true); // true = prepend
+```
+
+El handler devuelve `'allowed-once'`, `'rejected'`, `'cancelled'`, o llama a
+`next()` para delegar. Delega siempre que:
+
+- el puente está apagado,
+- la sesión que pide no está enlazada a ningún chat,
+- nadie contestó en el teléfono (`timeout`),
+- ocurrió cualquier error.
+
+Así el escritorio sigue funcionando igual que antes del plugin.
+
+## Estado persistido
+
+`<DSH_HOME>/telegram-bridge.json`:
+
+```json
+{
+  "version": 1,
+  "allowedUsers": [5673761200],
+  "enabled": true,
+  "chats": { "5673761200": { "sessionId": "session-…" } },
+  "lastApproval": { "at": "…", "sessionId": "…", "toolName": "write", "bound": true },
+  "build": "m3-3"
+}
+```
+
+- Escritura atómica (`tmp` + `rename`), un solo escritor a través del puente.
+- `lastApproval` es telemetría para diagnosticar si el waterfall llegó al plugin.
+- `build` permite verificar qué versión cargó la app (`/status`).
+
+## Resolución del token
+
+1. Credencial de DSH `telegram-bridge/bot-token` (`ctx.credentials.readRecord`).
+2. `config.token`.
+3. `TELEGRAM_BOT_TOKEN`.
+4. Archivo `.token` junto al paquete.
+
+Si el token vino de 2, 3 o 4, el plugin intenta guardarlo en el almacén de
+credenciales al arrancar (`ctx.credentials.modifyRecord`).
+
+## Por qué no usa ACP
+
+DSH expone un servidor ACP (`dsh --profile acp`) que sería un buen puente para un
+bot "con su propio agente". Este proyecto quiere lo contrario: hablar con las
+conversaciones que ya están abiertas en la app, con sus herramientas y su
+historial. Eso solo es posible dentro del proceso, como plugin.
+
+## Referencias verificadas (DSH 0.2.2-rc.5)
+
+| Qué | Dónde |
+|---|---|
+| `createUserMessage` | `@deepseek-ai/dsh-llm/lib/index.js:60` |
+| `agent.followup` / `whenIdle` | `@deepseek-ai/dsh-agent-loop/lib/index.js:579` y `:647` |
+| `assistant/message` | `@deepseek-ai/dsh-agent-loop/lib/index.js:962` |
+| `session/event` (firma `(session, event)`) | `@deepseek-ai/dsh-session/lib/index.js:1661` |
+| `resolveAgent` → `{ agent }` | `@deepseek-ai/dsh-api-session-controller/lib/index.js:175` |
+| Vocabulario de outcomes | `@deepseek-ai/dsh-user-approval/lib/index.js:30` |
+| Waterfall de aprobación | `@deepseek-ai/dsh-user-approval/lib/index.js:201` |
+| `prepend` en `ctx.on` | `@deepseek-ai/cordis/lib/index.js:948` |
+| Entrega programada (patrón de referencia) | `@deepseek-ai/dsh-schedule/lib/index.js:1381` |

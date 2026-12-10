@@ -1,0 +1,5 @@
+- insert:
+    - id: telegram-bridge
+      name: '@local/dsh-telegram'
+      config:
+        enabled: false

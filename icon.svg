@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Puente de Telegram">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f8fd8"/>
+      <stop offset="1" stop-color="#1d5fa8"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#sky)"/>
+  <path d="M12 40c8-1 12-6 20-6s12 5 20 6" fill="none" stroke="#eaf4ff" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M16 44v-6M48 44v-6M23 43v-4M41 43v-4" stroke="#eaf4ff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M32 14l12 6-5 2-3 6-2-5-5-2z" fill="#fff"/>
+</svg>

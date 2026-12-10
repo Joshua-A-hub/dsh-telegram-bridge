@@ -1,0 +1,55 @@
+{
+  "name": "@local/dsh-telegram",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram bridge for DeepSeek Harness: talk to your local DSH conversations from your phone, with remote approvals",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "telegram",
+    "telegram-bot",
+    "ai-agent",
+    "cordis",
+    "plugin"
+  ],
+  "license": "MIT",
+  "author": "Benny Alvarado",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Joshua-A-hub/dsh-telegram-bridge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Joshua-A-hub/dsh-telegram-bridge/issues"
+  },
+  "homepage": "https://github.com/Joshua-A-hub/dsh-telegram-bridge#readme",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node scripts/verify.mjs",
+    "test:bridge": "node test/smoke.mjs",
+    "test:m2": "node test/m2.mjs",
+    "test:m3": "node test/m3.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
