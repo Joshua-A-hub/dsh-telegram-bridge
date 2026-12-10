@@ -4,10 +4,10 @@
 > from your phone, read the answer in the same chat, and approve sensitive
 > actions with a button — while the work runs on your own machine.
 
-**Estado:** `v0.3.0` — conversaciones, mensajes, aprobaciones, avisos del agente,
-**fotos** y **detener turnos** desde el teléfono. El menú de comandos aparece al
-escribir `/` y `/chats` muestra los nombres reales de tus conversaciones, también
-las que están cerradas (se leen de su log). Lo que falta está en
+**Estado:** `v0.3.0` — conversaciones (enlazar, crear y detener), mensajes,
+aprobaciones, avisos del agente y **fotos** desde el teléfono. El menú de comandos
+aparece al escribir `/` y `/chats` muestra los nombres reales de tus
+conversaciones, también las cerradas (se leen de su log). Lo que falta está en
 [ROADMAP](ROADMAP.md) y las ideas aceptadas en [docs/FUTURE.md](docs/FUTURE.md).
 
 🇬🇧 English summary at the bottom.
@@ -93,6 +93,7 @@ Los pasos detallados, con capturas del flujo y solución de problemas, están en
 |---|---|
 | `/pair <código>` | Autoriza tu usuario de Telegram (solo la primera vez) |
 | `/chats` | Lista tus conversaciones con su nombre, la más reciente primero |
+| `/new [carpeta]` | Crea una conversación y la enlaza a este chat (sin carpeta, usa la de la conversación actual) |
 | `/use <n>` | Enlaza este chat a la conversación `n` de la lista |
 | `/on` | Enciende el puente: los mensajes van a DSH y las respuestas vuelven |
 | `/off` | Lo apaga: no se entrega nada, no se reenvía nada |
@@ -176,7 +177,8 @@ node test/m3.mjs      # aprobaciones: permitir, rechazar, expirar, delegar (11 p
 node test/m4.mjs      # herramienta telegram_send (6 pasos)
 node test/m5.mjs      # fotos, menú de comandos y títulos (12 pasos)
 node test/m6.mjs      # títulos de sesiones frías y /stop (11 pasos)
-node scripts/verify.mjs           # las seis suites de arriba de una
+node test/m7.mjs      # crear conversación con /new (7 pasos)
+node scripts/verify.mjs           # las siete suites de arriba de una
 ```
 
 `test/check-bundle.mjs` valida el manifiesto, el patch, los locales y el icono;

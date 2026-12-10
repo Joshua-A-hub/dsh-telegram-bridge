@@ -17,6 +17,7 @@ import { Bridge } from './src/bridge.js';
 import { TelegramApi } from './src/telegram.js';
 import {
   assistantTextOf,
+  createSession,
   deliverImageMessage,
   deliverUserMessage,
   describeSession,
@@ -36,7 +37,7 @@ const CREDENTIAL_SCOPE = 'telegram-bridge';
 const CREDENTIAL_ID = 'bot-token';
 const PACKAGE_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** Bumped by hand; persisted so a live check can prove which code is running. */
-const BUILD = 'm6-1';
+const BUILD = 'm7-1';
 
 function makeLogger(ctx) {
   return (level, message) => {
@@ -219,6 +220,38 @@ export function apply(ctx, config = {}) {
           log('warn', `no pude entregar a ${sessionId}: ${message}`);
           return `No pude entregar el mensaje: ${message}`;
         }
+      },
+      onCreateSession: async ({ chatId, cwd }) => {
+        let target = String(cwd ?? '').trim();
+        if (!target) {
+          const bound = bridge.sessionFor(chatId);
+          if (bound) {
+            try {
+              const agent = await resolveAgent(ctx, bound);
+              target = String(agent?.session?.header?.cwd ?? '').trim();
+            } catch {
+              /* sin sesión viva: se busca otra carpeta */
+            }
+          }
+        }
+        if (!target) {
+          try {
+            const items = await listSessions(ctx, { limit: 1 });
+            target = String(items[0]?.cwd ?? '').trim();
+          } catch {
+            /* sin lista: se usa el home */
+          }
+        }
+        if (!target) target = os.homedir();
+
+        const created = await createSession(ctx, { cwd: target });
+        bridge.setSessionFor(chatId, created.sessionId);
+        log('info', `conversación ${created.sessionId} creada en ${target}`);
+        return [
+          `Conversación nueva enlazada: ${created.sessionId}`,
+          `Carpeta: ${target}`,
+          bridge.enabled ? 'Puente: encendido, escribí y va para allá.' : 'Puente: apagado — mandá /on para escribirle.',
+        ].join('\n');
       },
       onAction: async ({ action, chatId }) => {
         if (action !== 'stop') return 'Acción desconocida.';

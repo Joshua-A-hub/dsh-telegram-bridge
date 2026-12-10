@@ -120,6 +120,19 @@ Los títulos que llegan en vivo (`session/title` en `session/event`) actualizan 
 caché, así que no hace falta volver a leer el log. `/chats` guarda qué fuente usó
 (`titleSource`) para diagnosticarlo.
 
+## Crear una conversación
+
+```js
+const created = await ctx.get('sessionController').createSession({ cwd });
+const sessionId = created.agent.session.id;   // → { agent, agentPreset }
+```
+
+El controlador crea la carpeta si no existe (`mkdir` recursivo), compone el preset
+de agente y devuelve el agente ya vivo. Después el chat se enlaza con
+`bridge.setSessionFor`, que persiste el estado. `/new` sin argumento reusa el
+`cwd` de la conversación enlazada (`agent.session.header.cwd`); si no hay, el de la
+conversación más reciente; y si tampoco, el home del usuario.
+
 ## Detener un turno
 
 `/stop` y el botón **⏹ Detener** usan la misma llamada que el escritorio:

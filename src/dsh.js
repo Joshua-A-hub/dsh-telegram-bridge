@@ -204,8 +204,7 @@ export async function listSessions(ctx, { limit = 15 } = {}) {
   return items.slice(0, limit);
 }
 
-/** Live Agent for a persisted session, activating it when needed. */
-export async function resolveAgent(ctx, sessionId) {
+/** Live Agent for a persisted session, activating it when needed. */export async function resolveAgent(ctx, sessionId) {
   const controller = getService(ctx, 'sessionController');
   if (typeof controller?.resolveAgent === 'function') {
     // The controller answers `{ agent }` or `{ error }`, never a bare agent.
@@ -223,6 +222,28 @@ export async function resolveAgent(ctx, sessionId) {
   const live = agents?.get?.(sessionId);
   if (live) return live;
   throw new Error(`no pude abrir la conversación ${sessionId}`);
+}
+
+/**
+ * Create one new conversation (a fresh Agent + Session) in a directory.
+ * The controller creates the directory when it does not exist.
+ * @param {{ cwd: string, agentPreset?: string }} input
+ * @returns {Promise<{sessionId: string, cwd: string, agentPreset?: string}>}
+ */
+export async function createSession(ctx, { cwd, agentPreset } = {}) {
+  const target = String(cwd ?? '').trim();
+  if (!target) throw new Error('falta la carpeta de la conversación');
+  const controller = getService(ctx, 'sessionController');
+  if (typeof controller?.createSession !== 'function') {
+    throw new Error('este perfil no permite crear conversaciones');
+  }
+  const request = { cwd: target };
+  if (agentPreset) request.agentPreset = agentPreset;
+  const created = await controller.createSession(request);
+  const agent = created?.agent ?? created;
+  const sessionId = agent?.session?.id ?? created?.sessionId;
+  if (!sessionId) throw new Error('la conversación se creó pero no devolvió su id');
+  return { sessionId, cwd: target, agentPreset: created?.agentPreset };
 }
 
 /** Append one user message to the session inbox and wait for durable flush. */

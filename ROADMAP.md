@@ -23,14 +23,15 @@
 - [x] Imágenes mandadas como archivo, sin recomprimir
 - [x] Menú de comandos en Telegram (`setMyCommands`)
 - [x] `/chats` con el nombre real de cada conversación
+- [x] `/stop` y botón de detener el turno (conserva la cola)
+- [x] `/new [carpeta]`: crear una conversación desde el teléfono
 - [ ] Documentos entrantes (PDF, zip, código) con `saveFile`
 - [ ] Archivos salientes (`present` → `sendDocument`, y `/send <ruta>`)
 - [ ] Álbumes: varias fotos en un mismo mensaje
 
 ## v0.4.0 — varias conversaciones
 
-- [ ] `/use` con dos chats en paralelo (una conversación por chat de Telegram)
-- [ ] `/new` para crear una conversación desde el teléfono
+- [ ] Dos chats en paralelo (una conversación por chat de Telegram)
 - [ ] Resumen diario opcional de lo que pasó en cada conversación enlazada
 
 ## Ideas sin fecha

@@ -106,6 +106,21 @@ Elegí una:
 /use 2
 ```
 
+Si querés una conversación nueva sin abrir el escritorio:
+
+```
+/new
+```
+
+Usa la carpeta de la conversación actual. Para elegir otra carpeta (se crea si no
+existe):
+
+```
+/new C:\proyectos\mi-proyecto
+```
+
+En ambos casos la conversación nueva queda enlazada a este chat.
+
 ## 6. Encender y usar
 
 ```

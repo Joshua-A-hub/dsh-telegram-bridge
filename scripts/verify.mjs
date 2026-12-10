@@ -20,6 +20,7 @@ const suites = [
   ['avisos del agente (M4)', 'test/m4.mjs'],
   ['imágenes y menú (M5)', 'test/m5.mjs'],
   ['títulos y detener (M6)', 'test/m6.mjs'],
+  ['crear conversación (M7)', 'test/m7.mjs'],
 ];
 
 /**

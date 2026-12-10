@@ -23,6 +23,9 @@ los comandos, `/chats` habla en nombres y podés mandarle fotos al agente.
   y aparece **⏹ Detener el turno**; `/stop` hace lo mismo. Usa
   `agent.cancel({kind:'user'}, {keepInbox:true})`, igual que el escritorio, así que
   lo encolado se procesa después en vez de perderse.
+- **`/new` para crear conversaciones.** Desde el teléfono: `/new` reusa la carpeta
+  de la conversación enlazada y `/new C:\ruta` crea otra carpeta (el Host la crea
+  si no existe). La conversación nueva queda enlazada al chat.
 - **`docs/FUTURE.md`**: las ideas aceptadas que todavía no están (notas de voz en
   español, `/clean`, documentos, varias conversaciones en paralelo).
 
@@ -48,8 +51,9 @@ Ver [INSTALL.md](INSTALL.md). Resumen: bot en `@BotFather`, token en `.token`,
 
 ## Verificado
 
-- 65 pasos de pruebas offline (puente, conversaciones, aprobaciones, avisos,
-  imágenes y menú, títulos y detener) + 4 validaciones del bundle.
+- 72 pasos de pruebas offline (puente, conversaciones, aprobaciones, avisos,
+  imágenes y menú, títulos y detener, crear conversación) + 4 validaciones del
+  bundle.
 - Prueba real de punta a punta contra Telegram: mensajes, respuestas, botones de
   aprobación y fotos.
 - Bugs encontrados por las pruebas propias: `onUserAttachment` no se guardaba en el

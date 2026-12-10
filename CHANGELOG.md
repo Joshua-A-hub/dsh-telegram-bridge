@@ -24,8 +24,11 @@ Fotos desde el teléfono, menú de comandos y nombres reales en `/chats`.
   encola y llega con un botón **⏹ Detener el turno**; el comando `/stop` hace lo
   mismo. Usa `agent.cancel({kind:'user'}, {keepInbox:true})`, igual que el GUI, así
   que lo que estaba en cola se procesa después.
-- Suite `test/m5.mjs` (12 pasos), `test/m6.mjs` (11 pasos) y `docs/FUTURE.md` con
-  las ideas aceptadas.
+- **`/new` para crear conversaciones desde el teléfono.** Sin argumento reusa la
+  carpeta de la conversación enlazada; con `/new C:\ruta` usa esa carpeta (el Host
+  la crea si no existe). La conversación nueva queda enlazada al chat.
+- Suite `test/m5.mjs` (12 pasos), `test/m6.mjs` (11 pasos), `test/m7.mjs` (7 pasos)
+  y `docs/FUTURE.md` con las ideas aceptadas.
 
 ### Corregido
 

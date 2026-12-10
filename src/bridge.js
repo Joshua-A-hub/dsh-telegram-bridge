@@ -17,6 +17,7 @@ import { chunkText } from './text.js';
 /** Command menu published to Telegram; `/` shows it in every client. */
 export const BOT_COMMANDS = [
   { command: 'chats', description: 'Listar tus conversaciones' },
+  { command: 'new', description: 'Crear una conversación nueva' },
   { command: 'use', description: 'Enlazar una conversación por número' },
   { command: 'on', description: 'Encender el puente' },
   { command: 'off', description: 'Apagar el puente' },
@@ -84,6 +85,7 @@ export class Bridge {
       onUserMessage,
       onUserAttachment,
       onAction,
+      onCreateSession,
       sessions,
       dryRun = false,
       pollTimeoutSec = 30,
@@ -100,6 +102,7 @@ export class Bridge {
     this.onUserMessage = onUserMessage;
     this.onUserAttachment = onUserAttachment;
     this.onAction = onAction;
+    this.onCreateSession = onCreateSession;
     this.sessions = sessions ?? null;
     this.dryRun = dryRun;
     this.pollTimeoutSec = pollTimeoutSec;
@@ -345,6 +348,8 @@ export class Bridge {
       }
       case '/chats':
         return this.#handleChats(chatId);
+      case '/new':
+        return this.#handleNew(text, chatId);
       case '/use':
         return this.#handleUse(text, chatId);
       case '/stop':
@@ -503,6 +508,7 @@ export class Bridge {
     return [
       'Comandos:',
       '/chats — listar tus conversaciones',
+      '/new [carpeta] — crear una conversación y enlazarla a este chat',
       '/use <n> — enlazar este chat a una conversación',
       '/on — encender el puente',
       '/off — apagarlo',
@@ -549,6 +555,27 @@ export class Bridge {
     const current = this.sessionFor(chatId);
     const marked = lines.map((line, index) => (items[index].sessionId === current ? `${line}   ← en uso` : line));
     await this.#reply(chatId, ['Conversaciones:', ...marked, '', 'Enlazá una con /use <número>.'].join('\n'));
+  }
+
+  /**
+   * Create a new conversation and bind it to this chat.
+   * `/new` reuses the bound conversation's folder; `/new <ruta>` uses that folder
+   * (the Host creates it when it does not exist).
+   */
+  async #handleNew(text, chatId) {
+    if (typeof this.onCreateSession !== 'function') {
+      await this.#reply(chatId, 'Este perfil de DSH no permite crear conversaciones.');
+      return;
+    }
+    const argument = text.split(/\s+/).slice(1).join(' ').trim();
+    let result;
+    try {
+      result = await this.onCreateSession({ chatId, cwd: argument.length > 0 ? argument : undefined });
+    } catch (error) {
+      await this.#reply(chatId, `No pude crear la conversación: ${error?.message ?? error}`);
+      return;
+    }
+    if (typeof result === 'string' && result.length > 0) await this.#reply(chatId, result);
   }
 
   async #handleUse(text, chatId) {
