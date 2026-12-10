@@ -1,0 +1,6 @@
+# Normalize line endings: the repository stores LF, Windows checks out LF too so
+# the shell scripts, YAML and markdown stay byte-identical everywhere.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
