@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Puente de Telegram",
-    "description": "Hablá con tus conversaciones de DeepSeek Harness desde Telegram: mandá pedidos, leé las respuestas, contestá aprobaciones desde el teléfono y dejá que el agente te avise cuando él lo decida. El puente arranca apagado; se enciende con /on desde Telegram o desde un chat.",
+    "description": "Hablá con tus conversaciones de DeepSeek Harness desde Telegram: mandá pedidos y fotos, leé las respuestas, contestá aprobaciones desde el teléfono y dejá que el agente te avise cuando él lo decida. El puente arranca apagado; se enciende con /on desde Telegram o desde un chat.",
     "detail": "docs/DETAIL.md"
   }
 }

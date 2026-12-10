@@ -17,11 +17,15 @@
 - [ ] `/diag` con el estado del enganche (listener registrado, último evento, cola)
 - [ ] Mensaje de cierre de turno opcional (`/verbose on`) con herramientas usadas
 
-## v0.3.0 — adjuntos
+## v0.3.0 — fotos y comodidad
 
-- [ ] Fotos y documentos entrantes como adjuntos de la conversación
-- [ ] Archivos salientes (`present`) enviados al chat
-- [ ] Notas de voz (descarga + transcripción, si el perfil la tiene)
+- [x] Fotos entrantes con `admitPromptContent` (pie opcional, límite de 20 MB)
+- [x] Imágenes mandadas como archivo, sin recomprimir
+- [x] Menú de comandos en Telegram (`setMyCommands`)
+- [x] `/chats` con el nombre real de cada conversación
+- [ ] Documentos entrantes (PDF, zip, código) con `saveFile`
+- [ ] Archivos salientes (`present` → `sendDocument`, y `/send <ruta>`)
+- [ ] Álbumes: varias fotos en un mismo mensaje
 
 ## v0.4.0 — varias conversaciones
 
@@ -31,10 +35,8 @@
 
 ## Ideas sin fecha
 
-- Streaming fino (editar el mensaje mientras el modelo escribe), si el evento lo permite
-- Botones de "permitir siempre en esta sesión" con cuidado extra
-- Soporte de señales (`SIGTERM`) para cerrar limpio desde systemd o el Programador de tareas
-- Empaquetado como bundle publicado, para `Plugins → Discover`
+Ver [docs/FUTURE.md](docs/FUTURE.md): notas de voz en español, `/clean`, `/diag`,
+streaming fino, "permitir siempre" y empaquetado publicado.
 
 ## No va a pasar
 

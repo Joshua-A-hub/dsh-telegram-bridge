@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.3.0] — 2026-12-10
+
+Fotos desde el teléfono, menú de comandos y nombres reales en `/chats`.
+
+### Agregado
+
+- **Fotos entrantes.** Una foto (con o sin pie) se descarga y se admite con
+  `ctx.attachments.admitPromptContent(...)`, así que entra en la conversación como
+  una imagen durable, igual que si la hubieras subido en el escritorio.
+- **Imágenes enviadas como archivo** sin recomprimir, y rechazo explícito de
+  documentos no-imagen con el paso siguiente ("llegan en la próxima etapa").
+- **Límite de 20 MB por bot** comprobado antes de descargar, para no colgarse.
+- **Menú de comandos** publicado con `setMyCommands`: al escribir `/` Telegram
+  lista los comandos con su descripción.
+- **`/chats` con nombres.** El título se lee del evento `session/title` de la
+  sesión viva, con respaldo en el resumen; antes se mostraba un fragmento del id.
+- Suite `test/m5.mjs` (12 pasos) y `docs/FUTURE.md` con las ideas aceptadas.
+
+### Corregido
+
+- `onUserAttachment` no se guardaba en el puente: las fotos se rechazaban con
+  "este perfil no puede recibir adjuntos". Lo detectó la suite M5.
+
 ## [0.2.0] — 2026-12-10
 
 El agente puede escribirte por su cuenta.

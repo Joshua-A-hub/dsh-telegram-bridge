@@ -6,26 +6,27 @@ computadora.
 
 ## Qué hace hoy
 
-Esta es la **etapa M4**.
+Esta es la **etapa M5 (v0.3.0)**.
 
-- Escucha mensajes del bot de Telegram.
+- Escucha mensajes del bot de Telegram y publica el menú de comandos (`/`).
 - Empareja a un único dueño con un código de seis dígitos que aparece en el log.
 - Ignora a cualquier otro usuario, aunque conozca el nombre del bot.
 - Mantiene un interruptor de encendido/apagado: **arranca apagado** y se enciende
   con `/on`.
-- Lista tus conversaciones (`/chats`) y enlaza una al chat (`/use <n>`).
+- Lista tus conversaciones con su **nombre** (`/chats`) y enlaza una al chat (`/use <n>`).
 - Inyecta tus mensajes en esa conversación y te devuelve lo que el agente responde.
+- Acepta **fotos** (con o sin pie) y las entrega como imagen durable; las imágenes
+  mandadas como archivo conservan la calidad original.
 - Reenvía los pedidos de aprobación con botones Permitir/Rechazar; si no contestás
   en tres minutos delega el pedido al escritorio en vez de decidir por vos.
-- Le da al agente la herramienta `telegram_send` para que te escriba por su cuenta
-  cuando se lo pediste ("avisame si falla algo").
+- Le da al agente la herramienta `telegram_send` para que te escriba por su cuenta.
 - Guarda su estado en `telegram-bridge.json` dentro de `DSH_HOME`.
 
 ## Qué no hace todavía
 
-- No reenvía imágenes ni archivos.
+- Documentos entrantes (PDF, zip, código) y archivos salientes.
+- Notas de voz (la transcripción de DSH no tiene español y su bundle es experimental).
 - El streaming es por mensaje del agente, no palabra por palabra.
-- La herramienta de avisos usa siempre el chat de la conversación que la llama.
 
 ## Uso
 

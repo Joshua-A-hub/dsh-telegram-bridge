@@ -4,9 +4,10 @@
 > from your phone, read the answer in the same chat, and approve sensitive
 > actions with a button — while the work runs on your own machine.
 
-**Estado:** `v0.2.0` — listar conversaciones, enviar mensajes, recibir respuestas,
-aprobar acciones desde el teléfono y dejar que el agente te escriba cuando él lo
-decida. Falta adjuntos y streaming fino (ver [ROADMAP](ROADMAP.md)).
+**Estado:** `v0.3.0` — conversaciones, mensajes, aprobaciones, avisos del agente y
+**fotos** desde el teléfono. El menú de comandos aparece al escribir `/` y `/chats`
+muestra los nombres reales de tus conversaciones. Lo que falta está en
+[ROADMAP](ROADMAP.md) y las ideas aceptadas en [docs/FUTURE.md](docs/FUTURE.md).
 
 🇬🇧 English summary at the bottom.
 
@@ -109,6 +110,29 @@ conversación desde la que actúa, así que no puede escribir en otro lado. Si e
 puente está apagado o la conversación no está enlazada, la herramienta devuelve
 el motivo en vez de fallar en silencio.
 
+## Fotos
+
+Mandá una foto (con o sin texto) y entra en la conversación enlazada: el agente la
+ve y puede trabajar con ella. También podés mandarla **como archivo** si querés
+que no la recomprima Telegram y conserve la calidad original.
+
+Límites que conviene saber:
+
+| Límite | Valor | Qué pasa |
+|---|---|---|
+| Descarga por bot | 20 MB | Las más grandes se rechazan con un mensaje claro, sin colgarse |
+| Fotos enviadas como *photo* | ~1280 px | Telegram las recompresa; para calidad, mandalas como archivo |
+| Almacenamiento | permanente | DSH guarda las imágenes en `~/.dsh/attachments` y no las borra solo |
+
+Los documentos (PDF, zip, código) todavía no: están en la hoja de ruta y el puente
+te lo dice explícitamente cuando mandás uno.
+
+## Menú de comandos
+
+Al escribir `/` en el chat, Telegram muestra la lista de comandos con su
+descripción. Se publica solo al arrancar el plugin (`setMyCommands`), así que no
+tenés que memorizarlos.
+
 ## Seguridad
 
 - **Privado por defecto:** sin emparejamiento el bot solo acepta `/pair`.
@@ -145,7 +169,8 @@ node test/smoke.mjs   # pairing, allowlist, interruptor, persistencia (12 pasos)
 node test/m2.mjs      # listar, enlazar, inyectar, streaming (13 pasos)
 node test/m3.mjs      # aprobaciones: permitir, rechazar, expirar, delegar (11 pasos)
 node test/m4.mjs      # herramienta telegram_send (6 pasos)
-node scripts/verify.mjs           # las cuatro suites de arriba de una
+node test/m5.mjs      # fotos, menú de comandos y títulos (12 pasos)
+node scripts/verify.mjs           # las cinco suites de arriba de una
 ```
 
 `test/check-bundle.mjs` valida el manifiesto, el patch, los locales y el icono;
@@ -167,8 +192,9 @@ Guía de contribución en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Hoja de ruta
 
-Ver [ROADMAP.md](ROADMAP.md). Lo próximo: adjuntos (fotos y archivos) y streaming
-palabra por palabra.
+Ver [ROADMAP.md](ROADMAP.md) para lo planificado y [docs/FUTURE.md](docs/FUTURE.md)
+para las ideas aceptadas que todavía esperan (notas de voz en español, `/clean`,
+documentos entrantes, varias conversaciones en paralelo).
 
 ## Licencia
 

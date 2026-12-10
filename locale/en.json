@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Telegram bridge",
-    "description": "Talk to your DeepSeek Harness conversations from Telegram: send prompts, read replies, answer approval prompts on your phone, and let the agent message you when it decides to. The bridge starts switched off; turn it on with /on from Telegram or from a chat.",
+    "description": "Talk to your DeepSeek Harness conversations from Telegram: send prompts and photos, read replies, answer approval prompts on your phone, and let the agent message you when it decides to. The bridge starts switched off; turn it on with /on from Telegram or from a chat.",
     "detail": "docs/DETAIL.md"
   }
 }

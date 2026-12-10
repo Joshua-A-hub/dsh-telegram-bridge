@@ -11,8 +11,20 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { AbortedError, TelegramError } from './telegram.js';
+import { AbortedError, MAX_DOWNLOAD_BYTES, TelegramError } from './telegram.js';
 import { chunkText } from './text.js';
+
+/** Command menu published to Telegram; `/` shows it in every client. */
+export const BOT_COMMANDS = [
+  { command: 'chats', description: 'Listar tus conversaciones' },
+  { command: 'use', description: 'Enlazar una conversación por número' },
+  { command: 'on', description: 'Encender el puente' },
+  { command: 'off', description: 'Apagar el puente' },
+  { command: 'status', description: 'Estado, sesión y build' },
+  { command: 'whoami', description: 'Tu id y el de este chat' },
+  { command: 'help', description: 'Ayuda y lista de comandos' },
+  { command: 'pair', description: 'Autorizar tu usuario con un código' },
+];
 
 const sleep = (ms, signal) =>
   new Promise((resolve, reject) => {
@@ -69,6 +81,7 @@ export class Bridge {
       state,
       persist = () => {},
       onUserMessage,
+      onUserAttachment,
       sessions,
       dryRun = false,
       pollTimeoutSec = 30,
@@ -83,6 +96,7 @@ export class Bridge {
     this.state = normalizeState(state);
     this.persist = persist;
     this.onUserMessage = onUserMessage;
+    this.onUserAttachment = onUserAttachment;
     this.sessions = sessions ?? null;
     this.dryRun = dryRun;
     this.pollTimeoutSec = pollTimeoutSec;
@@ -179,6 +193,19 @@ export class Bridge {
       this.log({ level: 'warn', message: `getMe falló: ${error.message}` });
     }
 
+    // Publish the `/` menu. Failure is cosmetic: the commands still work.
+    // A dry run stays side-effect free, so it never touches the bot profile.
+    if (!this.dryRun) {
+      try {
+        await this.api.setMyCommands({ commands: BOT_COMMANDS, signal: this.#controller.signal });
+        this.log({ level: 'info', message: 'menú de comandos publicado' });
+      } catch (error) {
+        if (!(error instanceof AbortedError)) {
+          this.log({ level: 'warn', message: `no pude publicar el menú: ${error.message}` });
+        }
+      }
+    }
+
     if (this.#autoStart) this.#loop = this.#pollLoop();
     return this;
   }
@@ -251,8 +278,21 @@ export class Bridge {
     const userId = message.from?.id;
     const text = (message.text ?? '').trim();
     if (!chatId || !userId) return;
+
+    const photo = Array.isArray(message.photo) && message.photo.length > 0 ? message.photo.at(-1) : undefined;
+    if (photo || message.document) {
+      await this.#handleAttachment({
+        chatId,
+        userId,
+        photo,
+        document: message.document,
+        caption: (message.caption ?? '').trim(),
+      });
+      return;
+    }
+
     if (!text) {
-      await this.#reply(chatId, 'Por ahora solo entiendo texto.');
+      await this.#reply(chatId, 'Por ahora entiendo texto, fotos e imágenes enviadas como archivo.');
       return;
     }
 
@@ -324,6 +364,82 @@ export class Bridge {
     if (typeof answer === 'string' && answer.length > 0) await this.#reply(chatId, answer);
   }
 
+  /**
+   * Download an incoming photo or image document and hand the bytes to the Host.
+   * Documents that are not images are refused with a clear next step.
+   */
+  async #handleAttachment({ chatId, userId, photo, document, caption }) {
+    if (!this.isAuthorized(userId)) {
+      await this.#reply(chatId, `No autorizado (id ${userId}). Este bot es privado.`);
+      return;
+    }
+    if (!this.enabled) {
+      await this.#reply(chatId, 'El puente está apagado: la imagen no se envió. Mandá /on para encenderlo.');
+      return;
+    }
+    if (!this.sessionFor(chatId)) {
+      await this.#reply(chatId, 'Primero enlazá una conversación: /chats y después /use <número>.');
+      return;
+    }
+    if (typeof this.onUserAttachment !== 'function') {
+      await this.#reply(chatId, 'Este perfil no puede recibir adjuntos todavía.');
+      return;
+    }
+
+    const fileId = photo?.file_id ?? document?.file_id;
+    const isImage = Boolean(photo) || /^image\//i.test(document?.mime_type ?? '');
+    if (!isImage) {
+      await this.#reply(
+        chatId,
+        'Por ahora solo acepto fotos e imágenes enviadas como archivo. Los documentos (PDF, zip, etc.) llegan en la próxima etapa.',
+      );
+      return;
+    }
+    if (!fileId) {
+      await this.#reply(chatId, 'No pude identificar el archivo en el mensaje.');
+      return;
+    }
+    const declared = photo?.file_size ?? document?.file_size;
+    if (typeof declared === 'number' && declared > MAX_DOWNLOAD_BYTES) {
+      await this.#reply(
+        chatId,
+        `La imagen pesa ${(declared / 1048576).toFixed(1)} MB y el máximo por bot es 20 MB. Mandala más chica o como enlace.`,
+      );
+      return;
+    }
+
+    try {
+      await this.api.sendChatAction({ chatId, action: 'upload_photo' });
+    } catch {
+      /* the indicator is cosmetic */
+    }
+
+    let file;
+    try {
+      file = await this.api.downloadFile({ fileId });
+    } catch (error) {
+      await this.#reply(chatId, `No pude descargar la imagen: ${error?.message ?? error}`);
+      return;
+    }
+
+    let answer;
+    try {
+      answer = await this.onUserAttachment({
+        chatId,
+        userId,
+        sessionId: this.sessionFor(chatId),
+        bytes: file.bytes,
+        mediaType: file.mediaType,
+        caption,
+      });
+    } catch (error) {
+      this.log({ level: 'warn', message: `adjunto falló: ${error?.message ?? error}` });
+      await this.#reply(chatId, `No pude entregar la imagen a DSH: ${error?.message ?? error}`);
+      return;
+    }
+    if (typeof answer === 'string' && answer.length > 0) await this.#reply(chatId, answer);
+  }
+
   async #handlePair(text, chatId, userId) {
     const code = text.split(/\s+/)[1] ?? '';
     if (this.isAuthorized(userId)) {
@@ -353,6 +469,8 @@ export class Bridge {
       '/status — estado actual',
       '/whoami — tu id y tu chat',
       '/pair <código> — autorizarte (solo la primera vez)',
+      '',
+      'También podés mandar una foto (con o sin texto) y entra en la conversación enlazada.',
     ].join('\n');
   }
 
@@ -373,6 +491,15 @@ export class Bridge {
       return;
     }
     this.#lastList.set(chatId, items);
+    void this.noteDiagnostic('lastChats', {
+      at: new Date().toISOString(),
+      count: items.length,
+      titles: items.slice(0, 3).map((item) => ({
+        id: item.sessionId.slice(0, 18),
+        source: item.titleSource ?? 'unknown',
+        title: item.title ?? null,
+      })),
+    });
     const format =
       typeof this.sessions.describe === 'function'
         ? (item, index) => this.sessions.describe(item, index)

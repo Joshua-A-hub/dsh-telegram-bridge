@@ -17,6 +17,7 @@ import { Bridge } from './src/bridge.js';
 import { TelegramApi } from './src/telegram.js';
 import {
   assistantTextOf,
+  deliverImageMessage,
   deliverUserMessage,
   describeSession,
   listSessions,
@@ -33,7 +34,7 @@ const CREDENTIAL_SCOPE = 'telegram-bridge';
 const CREDENTIAL_ID = 'bot-token';
 const PACKAGE_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** Bumped by hand; persisted so a live check can prove which code is running. */
-const BUILD = 'm4-1';
+const BUILD = 'm5-1';
 
 function makeLogger(ctx) {
   return (level, message) => {
@@ -207,6 +208,16 @@ export function apply(ctx, config = {}) {
           const message = error?.message ?? String(error);
           log('warn', `no pude entregar a ${sessionId}: ${message}`);
           return `No pude entregar el mensaje: ${message}`;
+        }
+      },
+      onUserAttachment: async ({ sessionId, bytes, mediaType, caption }) => {
+        try {
+          await deliverImageMessage(ctx, sessionId, { text: caption, data: bytes, mediaType });
+          return undefined; // the agent answers through session/event
+        } catch (error) {
+          const message = error?.message ?? String(error);
+          log('warn', `no pude entregar la imagen a ${sessionId}: ${message}`);
+          return `No pude entregar la imagen: ${message}`;
         }
       },
     });

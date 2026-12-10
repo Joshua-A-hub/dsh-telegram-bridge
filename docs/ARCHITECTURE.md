@@ -76,6 +76,45 @@ El handler devuelve `'allowed-once'`, `'rejected'`, `'cancelled'`, o llama a
 
 Así el escritorio sigue funcionando igual que antes del plugin.
 
+## Adjuntos entrantes
+
+Telegram entrega una foto como un `file_id`; el puente llama a `getFile`, comprueba
+el tamaño declarado (máximo 20 MB por bot) y descarga los bytes.
+
+La imagen se admite con el mismo servicio que usa el escritorio:
+
+```js
+const content = await ctx.attachments.admitPromptContent([
+  { type: 'text', text: pie },
+  { type: 'image', data: base64, mediaType: 'image/jpeg' },
+]);
+// → [{type:'text',…}, {type:'image', attachment: <ref durable>}]
+```
+
+`isEncodedImage` distingue una imagen codificada (`{type:'image', data}`) de una ya
+almacenada (`{type:'image', attachment}`); `admitPromptContent` normaliza, guarda y
+devuelve las referencias en el mismo orden. Después se arma el mensaje de usuario y
+se sigue el camino normal (`followup` + `flush`).
+
+Los documentos que no son imagen se rechazan con un mensaje explícito: guardarlos
+requiere `saveFile` y un bloque `file` (v0.3.x). Las notas de voz quedan fuera
+porque la transcripción de DSH no tiene español y su bundle no está montado.
+
+## Títulos de conversación
+
+El resumen de `sessionQuery` no trae título (`listFields` solo expone `cwd`,
+`origin` y `parentSession`), y la proyección `sessionListMetadata` solo guarda
+`blank` y `lastPromptAt`. Así que el título se lee del evento `session/title` de la
+sesión viva (`session.snapshotEvents()`), con respaldo en `projections.values.title`
+por si una versión futura lo expone. `/chats` guarda en el estado qué fuente usó
+(`titleSource`) para poder diagnosticarlo.
+
+## Menú de comandos
+
+`setMyCommands` se llama al arrancar; Telegram lo cachea por bot, así que no hace
+falta repetirlo en cada sesión. Si la llamada falla, los comandos siguen andando:
+el menú es solo descubrimiento.
+
 ## Estado persistido
 
 `<DSH_HOME>/telegram-bridge.json`:

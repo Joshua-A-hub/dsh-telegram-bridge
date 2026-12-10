@@ -136,6 +136,16 @@ El agente quiere escribir fuera del workspace.
 
 Para cambiar el tiempo: `approvalTimeoutMs` en la configuración del plugin.
 
+## Fotos
+
+Mandá una foto con o sin texto y entra en la conversación enlazada. Para conservar
+la calidad original, mandala **como archivo** (clip → Archivo): Telegram recompresa
+las fotos normales a ~1280 px.
+
+El límite de descarga por bot es **20 MB**; por encima, el puente avisa y no
+descarga. DSH guarda la imagen normalizada en `~/.dsh/attachments` y no la borra
+automáticamente (ver [SECURITY.md](../SECURITY.md) y [FUTURE.md](FUTURE.md)).
+
 ## Solución de problemas
 
 | Síntoma | Causa y arreglo |
@@ -146,6 +156,9 @@ Para cambiar el tiempo: `approvalTimeoutMs` en la configuración del plugin.
 | `No autorizado` | Tu id no está emparejado; mandá `/pair <código>` |
 | Los permisos llegan al escritorio y no al teléfono | El pedido viene de una conversación **distinta** a la enlazada: es a propósito. Enlazá esa conversación o pedilo desde Telegram |
 | `HMR transactions cannot be nested` al instalar o recargar | La recarga en caliente de DSH quedó trabada. Reiniciá la app y volvé a intentar |
+| No aparece el menú al escribir `/` | Se publica al arrancar; si el bot nunca conectó, revisá el token. Los comandos escritos a mano funcionan igual |
+| Una foto no entra | El puente está apagado (`/on`), la conversación no está enlazada, o la imagen supera 20 MB |
+| `/chats` muestra ids en vez de nombres | Esa conversación nunca generó título (sesión vacía o muy vieja). Las que tienen historial muestran su nombre |
 | `build: ?` en `/status` | El plugin cargó una versión vieja. Reiniciá la app |
 | El token aparece como inválido (`401`) | Lo revocaste con BotFather. Generá uno nuevo y volvé al paso 2 |
 

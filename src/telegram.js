@@ -25,6 +25,27 @@ export class TelegramError extends Error {
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
+/** Telegram refuses getFile results above 20 MB for bots. */
+export const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
+
+const MEDIA_TYPES = new Map([
+  ['jpg', 'image/jpeg'],
+  ['jpeg', 'image/jpeg'],
+  ['png', 'image/png'],
+  ['webp', 'image/webp'],
+  ['gif', 'image/gif'],
+  ['pdf', 'application/pdf'],
+  ['txt', 'text/plain'],
+  ['json', 'application/json'],
+  ['csv', 'text/csv'],
+  ['zip', 'application/zip'],
+]);
+
+/** Guess a media type from a Telegram `file_path` extension. */
+export function mediaTypeOf(filePath = '') {
+  const extension = String(filePath).split('.').pop()?.toLowerCase() ?? '';
+  return MEDIA_TYPES.get(extension) ?? 'application/octet-stream';
+}
 
 export class TelegramApi {
   #token;
@@ -132,5 +153,50 @@ export class TelegramApi {
 
   deleteMessage({ chatId, messageId, signal }) {
     return this.call('deleteMessage', { chat_id: chatId, message_id: messageId }, { signal });
+  }
+
+  /** Publish the `/` command menu shown by Telegram clients. */
+  setMyCommands({ commands, languageCode, scope, signal }) {
+    const params = { commands };
+    if (languageCode) params.language_code = languageCode;
+    if (scope) params.scope = scope;
+    return this.call('setMyCommands', params, { signal });
+  }
+
+  getFile({ fileId, signal }) {
+    return this.call('getFile', { file_id: fileId }, { signal });
+  }
+
+  /**
+   * Download one file sent to the bot.
+   * Refuses, before downloading, anything above the bot API limit.
+   * @returns {Promise<{bytes: Buffer, mediaType: string, filePath: string, size: number}>}
+   */
+  async downloadFile({ fileId, signal, maxBytes = MAX_DOWNLOAD_BYTES } = {}) {
+    const info = await this.getFile({ fileId, signal });
+    if (!info?.file_path) {
+      throw new TelegramError('Telegram no devolvió la ruta del archivo', { method: 'getFile' });
+    }
+    if (typeof info.file_size === 'number' && info.file_size > maxBytes) {
+      const megabytes = (info.file_size / 1048576).toFixed(1);
+      const limit = (maxBytes / 1048576).toFixed(0);
+      throw new TelegramError(`el archivo pesa ${megabytes} MB y el máximo por bot es ${limit} MB`, {
+        method: 'getFile',
+        code: 'TOO_LARGE',
+      });
+    }
+
+    const url = `${this.#baseUrl}/file/bot${this.#token}/${info.file_path}`;
+    const response = await this.#fetch(url, { signal });
+    if (!response.ok) {
+      throw new TelegramError(`la descarga falló (HTTP ${response.status})`, { method: 'downloadFile' });
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return {
+      bytes,
+      mediaType: mediaTypeOf(info.file_path),
+      filePath: info.file_path,
+      size: bytes.length,
+    };
   }
 }
