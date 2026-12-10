@@ -10,6 +10,7 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apply } from '../index.js';
@@ -67,7 +68,7 @@ const fakeCtx = {
 
 // --- harness ----------------------------------------------------------------
 const fake = await startFakeTelegram();
-const stateFile = path.join(root, '.tmp-m3-state.json');
+const stateFile = path.join(os.tmpdir(), `dsh-telegram-m3-${process.pid}.json`);
 let bridge;
 apply(fakeCtx, {
   token: fake.token,

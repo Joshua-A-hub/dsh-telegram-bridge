@@ -8,6 +8,7 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -85,7 +86,7 @@ await waitFor(
 
 // With a token and a fake Telegram, the plugin entry must boot, connect and stay off.
 const fake = await startFakeTelegram();
-const tmpState = path.join(root, '.tmp-state.json');
+const tmpState = path.join(os.tmpdir(), `dsh-telegram-check-${process.pid}.json`);
 let bridge;
 plugin.apply(fakeCtx, {
   token: fake.token,

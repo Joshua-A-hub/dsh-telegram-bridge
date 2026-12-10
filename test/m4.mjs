@@ -10,6 +10,7 @@
 
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Bridge } from '../src/bridge.js';
 import { TelegramApi } from '../src/telegram.js';
@@ -109,7 +110,7 @@ try {
     apply(fakeCtx, {
       token: fake.token,
       baseUrl: fake.url,
-      stateFile: path.join(root, '.tmp-m4-state.json'),
+      stateFile: path.join(os.tmpdir(), `dsh-telegram-m4-${process.pid}.json`),
       pollIdleMs: 50,
       onBridge: (instance) => {
         bridge = instance;
@@ -129,7 +130,7 @@ try {
 
     await bridge.stop();
     const fs = await import('node:fs');
-    fs.rmSync(path.join(root, '.tmp-m4-state.json'), { force: true });
+    fs.rmSync(path.join(os.tmpdir(), `dsh-telegram-m4-${process.pid}.json`), { force: true });
   });
 
   console.log(`\n${results.length} pasos OK`);

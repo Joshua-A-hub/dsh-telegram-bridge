@@ -9,6 +9,7 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apply } from '../index.js';
@@ -88,7 +89,7 @@ const fakeCtx = {
 
 // --- harness ----------------------------------------------------------------
 const fake = await startFakeTelegram();
-const stateFile = path.join(root, '.tmp-m2-state.json');
+const stateFile = path.join(os.tmpdir(), `dsh-telegram-m2-${process.pid}.json`);
 let bridge;
 apply(fakeCtx, {
   token: fake.token,
@@ -211,6 +212,7 @@ try {
   await step('con el puente apagado no reenvía nada', async () => {
     fake.pushText('/off', { userId: 999, chatId: 555 });
     await waitFor(() => bridge.enabled === false, 3000, 'no se apagó');
+    await waitFor(() => /apagado/i.test(lastText()), 3000, 'no confirmó el apagado');
     const before = sentTexts().length;
     emitSession('session-alpha', assistantEvent('silencio'));
     await new Promise((resolve) => setTimeout(resolve, 150));
